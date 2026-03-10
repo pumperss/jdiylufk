@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор зарплаты Rostic's</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a1a;
+            min-height: 100vh;
+            padding: 20px;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* Модальное окно */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-content {
+            background: #2a2a2a;
+            margin: 10% auto;
+            padding: 40px;
+            border-radius: 24px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            border: 1px solid #404040;
+            animation: modalSlideIn 0.4s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from { opacity: 0; transform: translateY(-50px) scale(0.9); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modal h2 {
+            color: #d32f2f;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .modal select {
+            width: 200px;
+            padding: 15px;
+            margin: 10px;
+            background: #404040;
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+        }
+
+        .modal button {
+            padding: 15px 30px;
+            margin: 10px;
+            background: #d32f2f;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal button:hover {
+            background: #b71c1c;
+            transform: translateY(-2px);
+        }
+
+        /* Фиксированная верхняя панель */
+        .top-panel {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 1100px;
+            background: #d32f2f;
+            color: white;
+            padding: 20px 30px;
+            box-shadow: 0 5px 20px rgba(211, 47, 47, 0.4);
+            z-index: 200;
+            backdrop-filter: blur(10px);
+        }
+
+        .top-panel h1 {
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 5px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        .top-panel .subtitle {
+            opacity: 0.9;
+            font-size: 1em;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        /* Овальное стеклянное окошко ИТОГО */
+        .total-oval {
+            position: fixed;
+            top: 140px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(42, 42, 42, 0.9);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 50px;
+            padding: 12px 25px;
+            width: fit-content;
+            text-align: center;
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #ffffff;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            z-index: 150;
+            transition: all 0.3s ease;
+        }
+
+        .total-oval:hover {
+            background: rgba(42, 42, 42, 0.95);
+            transform: translateX(-50%) scale(1.05);
+        }
+
+        .total-amount {
+            font-size: 1.6em;
+            color: #fff176;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .total-hours {
+            font-size: 0.9em;
+            color: #ffebee;
+            margin-top: 2px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 200px auto 140px; /* Отступы для всех фиксированных элементов */
+            background: #2a2a2a;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            overflow: hidden;
+            border: 1px solid #404040;
+            display: none;
+            position: relative;
+        }
+
+        /* Кликабельный месяц */
+        .month-display {
+            background: #404040;
+            padding: 15px 30px;
+            text-align: center;
+            margin: 0 30px;
+            border-radius: 15px;
+            font-size: 1.3em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .month-display:hover {
+            background: #d32f2f;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(211, 47, 47, 0.4);
+        }
+
+        /* Овальное стеклянное окошко КОНТРОЛОВ */
+        .controls-oval {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(51, 51, 51, 0.95);
+            backdrop-filter: blur(25px);
+            border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 50px;
+            padding: 20px 30px;
+            width: fit-content;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            z-index: 150;
+            transition: all 0.3s ease;
+        }
+
+        .controls-oval:hover {
+            background: rgba(51, 51, 51, 1);
+            transform: translateX(-50%) scale(1.02);
+        }
+
+        .controls-oval .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .controls-oval label {
+            font-weight: 600;
+            color: #ffffff;
+            font-size: 1em;
+        }
+
+        .controls-oval select, .controls-oval button {
+            padding: 12px 18px;
+            font-size: 14px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .controls-oval select {
+            background: #404040;
+            color: #ffffff;
+            width: 100px;
+        }
+
+        .controls-oval select:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(211, 47, 47, 0.4);
+        }
+
+        .controls-oval .btn {
+            background: #d32f2f;
+            color: white;
+            padding: 12px 20px;
+            min-width: 120px;
+        }
+
+        .controls-oval .btn:hover {
+            background: #b71c1c;
+            transform: translateY(-1px);
+            box-shadow: 0 5px 15px rgba(211, 47, 47, 0.4);
+        }
+
+        .controls-oval .btn-secondary {
+            background: #666666;
+            color: #ffffff;
+        }
+
+        .controls-oval .btn-secondary:hover {
+            background: #555555;
+            box-shadow: 0 5px 15px rgba(102, 102, 102, 0.4);
+        }
+
+        .content-scroll {
+            padding: 0 30px 120px 30px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .week {
+            background: #333333;
+            margin: 25px 0;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: 1px solid #404040;
+            transition: all 0.3s ease;
+        }
+
+        .week:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+            border-color: #d32f2f;
+        }
+
+        .week h3 {
+            color: #ffffff;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            font-weight: 700;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 15px;
+        }
+
+        .day {
+            background: #404040;
+            padding: 20px 15px;
+            border-radius: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            min-height: 140px;
+        }
+
+        .day.empty {
+            background: transparent;
+            border: none;
+            min-height: 0;
+            padding: 0;
+        }
+
+        .day:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            border-color: #d32f2f;
+        }
+
+        .day-header {
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 5px;
+            font-size: 1.1em;
+        }
+
+        .day-date {
+            font-size: 1em;
+            color: #e0e0e0;
+            margin-bottom: 10px;
+        }
+
+        .day input {
+            width: 100%;
+            padding: 12px;
+            font-size: 18px;
+            background: #555555;
+            color: #ffffff;
+            border: 2px solid #555555;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .day input:focus {
+            outline: none;
+            border-color: #d32f2f;
+            box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.2);
+            background: #666666;
+        }
+
+        .day input::placeholder {
+            color: #999999;
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .top-panel, .total-oval, .controls-oval { 
+                left: 0;
+                transform: none;
+                width: 100%;
+                margin: 0;
+            }
+            .top-panel { padding: 15px 20px; }
+            .total-oval { 
+                top: 110px; 
+                border-radius: 20px;
+                padding: 10px 20px;
+            }
+            .controls-oval { 
+                bottom: 10px; 
+                padding: 15px 20px;
+                border-radius: 25px;
+            }
+            .controls-oval .controls { 
+                flex-direction: column;
+                gap: 12px;
+            }
+            .top-panel h1 { font-size: 1.5em; }
+            .total-amount { font-size: 1.3em; }
+            .days-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .container { margin: 160px auto 0; }
+            .content-scroll { padding: 0 20px 20px 20px; }
+        }
+
+        .content-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .content-scroll::-webkit-scrollbar-track {
+            background: #2a2a2a;
+        }
+
+        .content-scroll::-webkit-scrollbar-thumb {
+            background: #d32f2f;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Модальное окно -->
+    <div id="startModal" class="modal" style="display: flex; align-items: center; justify-content: center;">
+        <div class="modal-content">
+            <h2>🍔 Выберите период</h2>
+            <div>
+                <select id="startYear">
+                    <option value="2025">2025</option>
+                    <option value="2026" selected>2026</option>
+                    <option value="2027">2027</option>
+                </select>
+                <select id="startMonth">
+                    <option value="0">Январь</option>
+                    <option value="1">Февраль</option>
+                    <option value="2">Март</option>
+                    <option value="3">Апрель</option>
+                    <option value="4">Май</option>
+                    <option value="5">Июнь</option>
+                    <option value="6">Июль</option>
+                    <option value="7">Август</option>
+                    <option value="8">Сентябрь</option>
+                    <option value="9">Октябрь</option>
+                    <option value="10">Ноябрь</option>
+                    <option value="11">Декабрь</option>
+                </select>
+            </div>
+            <br>
+            <button onclick="startApp()">🚀 Начать</button>
+        </div>
+    </div>
+
+    <!-- Фиксированная верхняя панель -->
+    <div class="top-panel">
+        <h1>🍔 Rostic's Salary</h1>
+        <div class="subtitle">Удобный подсчет зарплаты по часам</div>
+    </div>
+
+    <!-- Овальное окошко ИТОГО -->
+    <div class="total-oval" id="totalOval">
+        <div class="total-amount" id="totalAmount">0 ₽</div>
+        <div class="total-hours" id="totalHours">0 часов</div>
+    </div>
+
+    <div class="container" id="mainApp">
+        <div class="month-display" id="monthDisplay" onclick="openMonthModal()">
+            Декабрь 2026 📅
+        </div>
+
+        <div class="content-scroll" id="weeks"></div>
+    </div>
+
+    <!-- Овальное окошко КОНТРОЛОВ -->
+    <div class="controls-oval">
+        <div class="controls">
+            <div class="control-group">
+                <label>Ставка (₽/час):</label>
+                <select id="rate">
+                    <option value="160">160 ₽</option>
+                    <option value="180">180 ₽</option>
+                    <option value="200" selected>200 ₽</option>
+                    <option value="220">220 ₽</option>
+                </select>
+            </div>
+            <button class="btn" onclick="calculate()">🔄 Пересчитать</button>
+            <button class="btn btn-secondary" onclick="clearAll()">🗑️ Очистить</button>
+        </div>
+    </div>
+
+    <script>
+        let YEAR = 2026;
+        let currentMonth = 11;
+        let daysInMonth = 31;
+        let firstDay = 0;
+        let hours = [];
+
+        const monthNames = [
+            'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+            'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+        ];
+
+        const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
+        function startApp() {
+            YEAR = parseInt(document.getElementById('startYear').value);
+            currentMonth = parseInt(document.getElementById('startMonth').value);
+            document.getElementById('startModal').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            generateCalendar();
+        }
+
+        function openMonthModal() {
+            document.getElementById('monthModal').style.display = 'flex';
+        }
+
+        function changeMonth() {
+            YEAR = parseInt(document.getElementById('modalYear').value);
+            currentMonth = parseInt(document.getElementById('modalMonth').value);
+            document.getElementById('monthModal').style.display = 'none';
+            generateCalendar();
+        }
+
+        function generateCalendar() {
+            const date = new Date(YEAR, currentMonth, 1);
+            daysInMonth = new Date(YEAR, currentMonth + 1, 0).getDate();
+            firstDay = date.getDay();
+            
+            document.getElementById('monthDisplay').textContent = `${monthNames[currentMonth]} ${YEAR} 📅`;
+            hours = new Array(daysInMonth).fill(0);
+            generateWeeks();
+            calculate();
+        }
+
+        function generateWeeks() {
+            const container = document.getElementById('weeks');
+            let html = '';
+            let weekNum = 1;
+            
+            // Всегда создаем первую неделю (даже частичную)
+            html += `<div class="week">
+                <h3>📅 Неделя ${weekNum}</h3>
+                <div class="days-grid">`;
+            
+            let dayNum = 1;
+            
+            // Первая неделя: заполняем Пн-Вс, добавляя пустые дни слева
+            for (let dayOfWeek = 1; dayOfWeek <= 7; dayOfWeek++) {
+                if (firstDay <= dayOfWeek && dayNum <= daysInMonth) {
+                    const date = new Date(YEAR, currentMonth, dayNum);
+                    const dayName = dayNames[date.getDay()];
+                    html += `
+                        <div class="day">
+                            <div class="day-header">${dayName}</div>
+                            <div class="day-date">${dayNum}</div>
+                            <label>Часы:</label>
+                            <input type="number" min="0" max="12" step="0.5" 
+                                   id="day${dayNum-1}" value="0" onchange="calculate()" placeholder="0">
+                        </div>
+                    `;
+                    dayNum++;
+                } else if (dayNum <= daysInMonth) {
+                    html += '<div class="day empty"></div>';
+                } else {
+                    html += '<div class="day empty"></div>';
+                }
+            }
+            html += '</div></div>';
+            weekNum++;
+            
+            // Остальные полные недели
+            while (dayNum <= daysInMonth) {
+                html += `<div class="week">
+                    <h3>📅 Неделя ${weekNum}</h3>
+                    <div class="days-grid">`;
+                
+                for (let dayOfWeek = 1; dayOfWeek <= 7; dayOfWeek++) {
+                    if (dayNum <= daysInMonth) {
+                        const date = new Date(YEAR, currentMonth, dayNum);
+                        const dayName = dayNames[date.getDay()];
+                        html += `
+                            <div class="day">
+                                <div class="day-header">${dayName}</div>
+                                <div class="day-date">${dayNum}</div>
+                                <label>Часы:</label>
+                                <input type="number" min="0" max="12" step="0.5" 
+                                       id="day${dayNum-1}" value="0" onchange="calculate()" placeholder="0">
+                            </div>
+                        `;
+                        dayNum++;
+                    } else {
+                        html += '<div class="day empty"></div>';
+                    }
+                }
+                html += '</div></div>';
+                weekNum++;
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function calculate() {
+            let totalHours = 0;
+            for (let i = 0; i < daysInMonth; i++) {
+                const input = document.getElementById(`day${i}`);
+                if (input) {
+                    hours[i] = parseFloat(input.value) || 0;
+                    totalHours += hours[i];
+                }
+            }
+            const rate = parseFloat(document.getElementById('rate').value);
+            const totalSalary = totalHours * rate;
+            
+            document.getElementById('totalAmount').textContent = `${totalSalary.toLocaleString('ru-RU')} ₽`;
+            document.getElementById('totalHours').textContent = `${totalHours.toFixed(1)} часов`;
+        }
+
+        function clearAll() {
+            for (let i = 0; i < daysInMonth; i++) {
+                const input = document.getElementById(`day${i}`);
+                if (input) input.value = '';
+            }
+            hours.fill(0);
+            document.getElementById('totalAmount').textContent = '0 ₽';
+            document.getElementById('totalHours').textContent = '0 часов';
+        }
+
+        // Модальное окно смены месяца
+        const monthModal = document.createElement('div');
+        monthModal.id = 'monthModal';
+        monthModal.className = 'modal';
+        monthModal.innerHTML = `
+            <div class="modal-content">
+                <h2>📅 Сменить месяц</h2>
+                <div>
+                    <select id="modalYear">
+                        <option value="2025">2025</option>
+                        <option value="2026" selected>2026</option>
+                        <option value="2027">2027</option>
+                    </select>
+                    <select id="modalMonth">
+                        <option value="0">Январь</option>
+                        <option value="1">Февраль</option>
+                        <option value="2">Март</option>
+                        <option value="3">Апрель</option>
+                        <option value="4">Май</option>
+                        <option value="5">Июнь</option>
+                        <option value="6">Июль</option>
+                        <option value="7">Август</option>
+                        <option value="8">Сентябрь</option>
+                        <option value="9">Октябрь</option>
+                        <option value="10">Ноябрь</option>
+                        <option value="11">Декабрь</option>
+                    </select>
+                </div>
+                <br>
+                <button onclick="changeMonth()">✅ Применить</button>
+                <button onclick="document.getElementById('monthModal').style.display='none'" style="background:#666;">❌ Отмена</button>
+            </div>
+        `;
+        document.body.appendChild(monthModal);
+    </script>
+</body>
+</html>
